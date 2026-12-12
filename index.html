@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="so" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mall Pay — Maamul Ganacsigaaga</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#10b981" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <style>
+    :root {
+      --bg: #080b12;
+      --surface: #111622;
+      --surface-2: #182032;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --primary: #10b981;
+      --danger: #ef4444;
+      --accent: #f59e0b;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: radial-gradient(circle at top, #121b2e 0%, var(--bg) 65%); color: var(--text); min-height: 100vh; padding: 14px; }
+    .shell { max-width: 960px; margin: 0 auto; transition: max-width 0.25s ease; }
+    .shell.mobile-preview { max-width: 410px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px; margin-bottom: 12px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+    .badge-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .badge { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.3); padding: 4px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+    @media (max-width: 600px) { .tabs { grid-template-columns: repeat(2, 1fr); } }
+    .tab-btn { padding: 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-weight: 700; cursor: pointer; font-size: 0.85rem; }
+    .tab-btn.active { background: var(--primary); color: #052e16; border-color: transparent; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    @media (max-width: 640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: 13px; padding: 12px; }
+    .stat small { color: var(--muted); font-size: 0.76rem; display: block; }
+    .stat strong { font-size: 1.15rem; display: block; margin-top: 4px; }
+    input, select, button {
+      width: 100%; padding: 9px 11px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 0.88rem;
+    }
+    button { cursor: pointer; font-weight: 700; }
+    .btn-primary { background: var(--primary); color: #052e16; border: none; }
+    .btn-warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .btn-danger { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .slot { display: grid; grid-template-columns: 28px 1.6fr 0.7fr 0.8fr 0.8fr; gap: 6px; align-items: center; margin-bottom: 6px; }
+    @media (max-width: 560px) { .slot { grid-template-columns: 24px 1.3fr 0.7fr 0.8fr; } .slot .slot-sub { display: none; } }
+    .slot-num { text-align: center; color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+    .item-row { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 11px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .barcode-pill { display: inline-block; background: rgba(245, 158, 11, 0.16); color: #fcd34d; padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 700; margin-top: 4px; }
+    .toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1f2937; color: #fff; border: 1px solid rgba(255,255,255,0.18); padding: 10px 16px; border-radius: 999px; font-size: 0.85rem; font-weight: 700; z-index: 999; display: none; }
+    .hidden { display: none; }
+    video { width: 100%; max-height: 240px; border-radius: 12px; background: #000; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <div class="shell" id="appShell">
+    <div class="card topbar">
+      <div>
+        <div class="badge-row">
+          <h2 style="font-size:1.15rem;">Mall Pay</h2>
+          <span class="badge">Offline-First</span>
+          <span class="badge" id="roleBadge">Admin Mode</span>
+        </div>
+        <small style="color:var(--muted);">Maamulka Iibka (1–20), Barcode Scanner, Kaydka, Deynta & Kharashka</small>
+      </div>
+      <div class="badge-row">
+        <select id="currencySelect" style="width:auto;">
+          <option value="USD">USD ($)</option>
+          <option value="SOS">252 (Som) - SOS</option>
+          <option value="KES">254 (Ken) - KES</option>
+          <option value="ETB">251 (Eth) - ETB</option>
+        </select>
+        <button type="button" class="btn-warn" style="width:auto;" id="toggleRoleBtn">🔄 Admin / Cashier</button>
+        <button type="button" style="width:auto;" id="toggleViewBtn">📱 Taleefan</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="home">🏠 Warbixin</button>
+      <button type="button" class="tab-btn" data-tab="pos">🛒 Iibid (1–20)</button>
+      <button type="button" class="tab-btn" data-tab="stock">📦 Kaydka</button>
+      <button type="button" class="tab-btn" data-tab="finance">📒 Deyn & Kharash</button>
+    </div>
+
+    <!-- 1. WARBIXIN -->
+    <section id="tab-home" class="card">
+      <h3 style="margin-bottom:10px; font-size:1rem;">📊 Warbixinta Guud</h3>
+      <div class="grid-3">
+        <div class="stat">
+          <small>Wadarta Iibka</small>
+          <strong style="color:#6ee7b7;" id="statSales">0</strong>
+        </div>
+        <div class="stat">
+          <small>Kharash & Khasaare</small>
+          <strong style="color:#fca5a5;" id="statExpenses">0</strong>
+        </div>
+        <div class="stat">
+          <small>Deynta Bannaanka</small>
+          <strong style="color:#fcd34d;" id="statDebts">0</strong>
+        </div>
+      </div>
+      <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn-primary" style="width:auto;" id="exportCsvBtn">📥 Soo Degso CSV</button>
+        <button type="button" style="width:auto;" id="backupJsonBtn">💾 Backup JSON</button>
+      </div>
+    </section>
+
+    <!-- 2. IIBID (1-20) + BARCODE SCANNER -->
+    <section id="tab-pos" class="card hidden">
+      <h3 style="margin-bottom:8px; font-size:1rem;">📷 Scan / Qor Barcode (Iibid Degdeg Ah)</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+        <input type="text" id="barcodeInput" placeholder="Geli Barcode (tusaale: 629104150055) lalu riix Enter..." style="flex:1; min-width:200px;" />
+        <button type="button" class="btn-primary" style="width:auto;" id="addBarcodeBtn">➕ Ku Dar Boonada</button>
+        <button type="button" class="btn-warn" style="width:auto;" id="camBtn">📸 Kaamiro</button>
+      </div>
+      <div class="badge-row" style="margin-bottom:10px;">
+        <button type="button" style="width:auto; font-size:0.78rem; padding:6px 10px;" onclick="addScannedItemToReceipt('629104150055')">🏷️ 629104150055 (Baasto)</button>
+        <button type="button" style="width:auto; font-size:0.78rem; padding:6px 10px;" onclick="addScannedItemToReceipt('629104150044')">🏷️ 629104150044 (Shaah)</button>
+      </div>
+      <video id="camVideo" class="hidden" playsinline></video>
+
+      <hr style="border:0; border-top:1px solid var(--border); margin:12px 0;" />
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;">
+        <h3 style="font-size:1rem;">🧾 Boonada Iibka (1–20 Shay)</h3>
+        <input type="text" id="customerPhone" placeholder="Taleefan (tusaale: 252 (Som) 61...)" style="width:220px;" />
+      </div>
+
+      <div id="saleSlotsContainer"></div>
+
+      <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div>
+          <small style="color:var(--muted);">Wadarta Boonada:</small>
+          <strong style="font-size:1.25rem; color:#6ee7b7; display:block;" id="receiptTotal">0</strong>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn-danger" style="width:auto;" id="clearSlotsBtn">Nadiifi</button>
+          <button type="button" class="btn-primary" style="width:auto;" id="completeSaleBtn">✅ Xir Iibka</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. KAYDKA -->
+    <section id="tab-stock" class="card hidden">
+      <h3 style="margin-bottom:10px; font-size:1rem;">📦 Kaydka Alaabta</h3>
+      <form id="stockForm" class="grid-3" style="margin-bottom:12px;">
+        <input type="text" id="prodName" placeholder="Magaca alaabta" required />
+        <input type="text" id="prodBarcode" placeholder="Barcode (tusaale: 629104150055)" />
+        <input type="number" id="prodQty" min="0" step="any" placeholder="Xaddiga" required />
+        <input type="number" id="prodCost" min="0" step="any" placeholder="Qiimaha soo iibsiga" required />
+        <input type="number" id="prodPrice" min="0" step="any" placeholder="Qiimaha iibka" required />
+        <button type="submit" class="btn-primary">➕ Keydi Alaabta</button>
+      </form>
+      <div id="inventoryList"></div>
+    </section>
+
+    <!-- 4. DEYN & KHARASH -->
+    <section id="tab-finance" class="card hidden">
+      <h3 style="margin-bottom:10px; font-size:1rem;">📒 Deyn & Kharash</h3>
+      <form id="financeForm" class="grid-3" style="margin-bottom:12px;">
+        <select id="finType">
+          <option value="expense">Kharash</option>
+          <option value="debt">Deyn Macmiil / Alaab-Qaate</option>
+        </select>
+        <input type="text" id="finParty" placeholder="Magaca / Faahfaahinta" required />
+        <input type="number" id="finAmount" min="0.01" step="any" placeholder="Lacagta" required />
+        <button type="submit" class="btn-primary" style="grid-column: span 3;">➕ Diiwaangeli</button>
+      </form>
+      <div id="financeList"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "mall_pay_bundle_v1";
+    let isAdmin = true;
+    let saleSlots = Array.from({ length: 20 }, () => ({ itemName: "", qty: "", unitPrice: "" }));
+    let camStream = null;
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null") || {
+      currency: "USD",
+      sales: [],
+      expenses: [],
+      debts: [],
+      inventory: [
+        { id: "p1", name: "Baasto 12×400g", barcode: "629104150055", qty: 19, cost: 6, price: 8.5, alert: 5 },
+        { id: "p2", name: "Shaah Madow 450g", barcode: "629104150044", qty: 3, cost: 2.2, price: 3.5, alert: 5 }
+      ]
+    };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function fmt(n) {
+      return `${Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${state.currency}`;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2400);
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        ["home", "pos", "stock", "finance"].forEach(t => {
+          document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== target);
+        });
+      };
+    });
+
+    document.getElementById("currencySelect").onchange = (e) => {
+      state.currency = e.target.value;
+      saveState();
+    };
+
+    document.getElementById("toggleRoleBtn").onclick = () => {
+      isAdmin = !isAdmin;
+      document.getElementById("roleBadge").textContent = isAdmin ? "Admin Mode" : "Cashier Mode";
+      showToast(isAdmin ? "Waxaad gashay Admin Mode" : "Waxaad gashay Cashier Mode");
+      renderAll();
+    };
+
+    document.getElementById("toggleViewBtn").onclick = () => {
+      const shell = document.getElementById("appShell");
+      shell.classList.toggle("mobile-preview");
+      document.getElementById("toggleViewBtn").textContent = shell.classList.contains("mobile-preview") ? "🖥️ Desktop" : "📱 Taleefan";
+    };
+
+    function addScannedItemToReceipt(scannedCode) {
+      const cleanCode = String(scannedCode || "").trim();
+      if (!cleanCode) return;
+
+      const product = state.inventory.find(
+        item => (item.barcode && item.barcode === cleanCode) ||
+                item.name.toLowerCase() === cleanCode.toLowerCase()
+      );
+
+      if (!product) {
+        showToast(`Barcode-kan (${cleanCode}) lagama helin kaydka!`);
+        return;
+      }
+
+      if (Number(product.qty) <= 0) {
+        showToast(`Alaabta "${product.name}" way dhammaatay!`);
+        return;
+      }
+
+      const existing = saleSlots.find(s => s.itemName.trim().toLowerCase() === product.name.toLowerCase());
+      if (existing) {
+        existing.qty = Number(existing.qty || 0) + 1;
+      } else {
+        const empty = saleSlots.find(s => !s.itemName.trim());
+        if (!empty) return showToast("Boonadu waxay gaartay 20 shay!");
+        empty.itemName = product.name;
+        empty.qty = 1;
+        empty.unitPrice = product.price;
+      }
+
+      renderSaleSlots();
+      showToast(`✅ ${product.name} waa lagu daray boonada`);
+    }
+
+    document.getElementById("addBarcodeBtn").onclick = () => {
+      const inp = document.getElementById("barcodeInput");
+      addScannedItemToReceipt(inp.value);
+      inp.value = "";
+      inp.focus();
+    };
+
+    document.getElementById("barcodeInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        addScannedItemToReceipt(e.target.value);
+        e.target.value = "";
+      }
+    });
+
+    document.getElementById("camBtn").onclick = async () => {
+      const video = document.getElementById("camVideo");
+      if (camStream) {
+        camStream.getTracks().forEach(t => t.stop());
+        camStream = null;
+        video.classList.add("hidden");
+        return;
+      }
+      if (!("BarcodeDetector" in window) || !navigator.mediaDevices?.getUserMedia) {
+        return showToast("Browser-kan kaamiro barcode-ka si toos ah uma aqrin karo; qor ama isticmaal badhanka.");
+      }
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+        video.srcObject = camStream;
+        video.classList.remove("hidden");
+        await video.play();
+        const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8", "code_128", "qr_code", "upc_a"] });
+        const scanLoop = async () => {
+          if (!camStream) return;
+          try {
+            const codes = await detector.detect(video);
+            if (codes.length && codes[0].rawValue) {
+              addScannedItemToReceipt(codes[0].rawValue);
+              camStream.getTracks().forEach(t => t.stop());
+              camStream = null;
+              video.classList.add("hidden");
+              return;
+            }
+          } catch (_) {}
+          requestAnimationFrame(scanLoop);
+        };
+        requestAnimationFrame(scanLoop);
+      } catch (_) {
+        showToast("Kaamirada lama furi karin.");
+      }
+    };
+
+    function renderSaleSlots() {
+      const container = document.getElementById("saleSlotsContainer");
+      container.innerHTML = saleSlots.map((slot, idx) => {
+        const lineTotal = (Number(slot.qty) || 0) * (Number(slot.unitPrice) || 0);
+        return `
+          <div class="slot">
+            <span class="slot-num">${idx + 1}</span>
+            <input type="text" placeholder="Magaca shayga" value="${slot.itemName}" oninput="saleSlots[${idx}].itemName=this.value; updateReceiptTotal();" />
+            <input type="number" min="0" step="any" placeholder="Tirada" value="${slot.qty}" oninput="saleSlots[${idx}].qty=this.value; updateReceiptTotal();" />
+            <input type="number" min="0" step="any" placeholder="Qiimaha" value="${slot.unitPrice}" oninput="saleSlots[${idx}].unitPrice=this.value; updateReceiptTotal();" />
+            <span class="slot-sub" style="font-size:0.82rem; color:var(--muted); text-align:right;">${lineTotal ? lineTotal.toFixed(2) : "0.00"}</span>
+          </div>`;
+      }).join("");
+      updateReceiptTotal();
+    }
+
+    function updateReceiptTotal() {
+      const total = saleSlots.reduce((sum, s) => sum + ((Number(s.qty) || 0) * (Number(s.unitPrice) || 0)), 0);
+      document.getElementById("receiptTotal").textContent = fmt(total);
+      return total;
+    }
+
+    document.getElementById("clearSlotsBtn").onclick = () => {
+      saleSlots = Array.from({ length: 20 }, () => ({ itemName: "", qty: "", unitPrice: "" }));
+      renderSaleSlots();
+    };
+
+    document.getElementById("completeSaleBtn").onclick = () => {
+      const lines = saleSlots.filter(s => s.itemName.trim() && Number(s.qty) > 0 && Number(s.unitPrice) > 0);
+      if (!lines.length) return showToast("Fadlan geli ugu yaraan hal shay oo sax ah.");
+      const total = lines.reduce((sum, s) => sum + (Number(s.qty) * Number(s.unitPrice)), 0);
+
+      lines.forEach(l => {
+        const inv = state.inventory.find(i => i.name.toLowerCase() === l.itemName.trim().toLowerCase());
+        if (inv) inv.qty = Math.max(0, Number(inv.qty) - Number(l.qty));
+      });
+
+      state.sales.unshift({
+        id: Date.now().toString(),
+        phone: document.getElementById("customerPhone").value.trim(),
+        total,
+        date: new Date().toLocaleDateString()
+      });
+
+      saleSlots = Array.from({ length: 20 }, () => ({ itemName: "", qty: "", unitPrice: "" }));
+      document.getElementById("customerPhone").value = "";
+      saveState();
+      renderSaleSlots();
+      showToast("✅ Iibka waa la diiwaangeliyay!");
+    };
+
+    document.getElementById("stockForm").onsubmit = (e) => {
+      e.preventDefault();
+      state.inventory.unshift({
+        id: Date.now().toString(),
+        name: document.getElementById("prodName").value.trim(),
+        barcode: document.getElementById("prodBarcode").value.trim(),
+        qty: parseFloat(document.getElementById("prodQty").value) || 0,
+        cost: parseFloat(document.getElementById("prodCost").value) || 0,
+        price: parseFloat(document.getElementById("prodPrice").value) || 0,
+        alert: 5
+      });
+      e.target.reset();
+      saveState();
+      showToast("Alaabta waa la keydiyay.");
+    };
+
+    function deleteProduct(id) {
+      if (!isAdmin) return showToast("Cashier ma tirtiri karo alaabta (Admin keliya).");
+      state.inventory = state.inventory.filter(i => i.id !== id);
+      saveState();
+    }
+
+    document.getElementById("financeForm").onsubmit = (e) => {
+      e.preventDefault();
+      const type = document.getElementById("finType").value;
+      const party = document.getElementById("finParty").value.trim();
+      const amount = parseFloat(document.getElementById("finAmount").value) || 0;
+      if (amount <= 0) return;
+      const record = { id: Date.now().toString(), party, amount, date: new Date().toLocaleDateString() };
+      if (type === "expense") state.expenses.unshift(record);
+      else state.debts.unshift(record);
+      e.target.reset();
+      saveState();
+      showToast("Waa la diiwaangeliyay.");
+    };
+
+    function renderAll() {
+      document.getElementById("currencySelect").value = state.currency;
+      const salesSum = state.sales.reduce((s, x) => s + Number(x.total || 0), 0);
+      const expSum = state.expenses.reduce((s, x) => s + Number(x.amount || 0), 0);
+      const debtSum = state.debts.reduce((s, x) => s + Number(x.amount || 0), 0);
+
+      document.getElementById("statSales").textContent = fmt(salesSum);
+      document.getElementById("statExpenses").textContent = fmt(expSum);
+      document.getElementById("statDebts").textContent = fmt(debtSum);
+
+      document.getElementById("inventoryList").innerHTML = state.inventory.map(item => `
+        <div class="item-row">
+          <div>
+            <strong>${item.name}</strong>
+            ${item.barcode ? `<div class="barcode-pill">🏷️ ${item.barcode}</div>` : ""}
+            <div style="font-size:0.8rem; color:var(--muted); margin-top:4px;">
+              Kayd: <strong>${item.qty}</strong> • Soo iibsi: ${fmt(item.cost)} • Iib: ${fmt(item.price)}
+            </div>
+          </div>
+          ${isAdmin ? `<button type="button" class="btn-danger" style="width:auto;" onclick="deleteProduct('${item.id}')">Tirtir</button>` : ""}
+        </div>`).join("") || `<small style="color:var(--muted);">Kayd ma jiro.</small>`;
+
+      document.getElementById("financeList").innerHTML = [
+        ...state.expenses.map(e => `<div class="item-row"><div><strong>Kharash: ${e.party}</strong><div style="font-size:0.78rem; color:var(--muted);">${e.date}</div></div><strong style="color:#fca5a5;">-${fmt(e.amount)}</strong></div>`),
+        ...state.debts.map(d => `<div class="item-row"><div><strong>Deyn: ${d.party}</strong><div style="font-size:0.78rem; color:var(--muted);">${d.date}</div></div><strong style="color:#fcd34d;">${fmt(d.amount)}</strong></div>`)
+      ].join("") || `<small style="color:var(--muted);">Deyn ama kharash lama qorin.</small>`;
+    }
+
+    document.getElementById("exportCsvBtn").onclick = () => {
+      const rows = ["Nooca,Faahfaahin,Qiimaha,Taariikh"];
+      state.sales.forEach(s => rows.push(`Iib,"${s.phone || "Boono"}",${s.total},"${s.date}"`));
+      state.expenses.forEach(e => rows.push(`Kharash,"${e.party}",${e.amount},"${e.date}"`));
+      state.debts.forEach(d => rows.push(`Deyn,"${d.party}",${d.amount},"${d.date}"`));
+      const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "MallPay-Report.csv";
+      a.click();
+    };
+
+    document.getElementById("backupJsonBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `MallPay-Backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    };
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    renderSaleSlots();
+    renderAll();
+  </script>
+</body>
+</html>
